@@ -762,7 +762,7 @@ nav,.top-strip,footer{background:linear-gradient(105deg,#163f3d,#285c56,#163f3d)
     Opening the County Real Estate Ledger...
   </div>
 <div id="content" style="display:none;">
-<img id="ranch-banner" src="images/Ranches.png" alt="Ranches" hidden><h2 class="section-heading" id="listing-heading">Business Properties</h2><div class="property-tabs"><button class="active" data-kind="Business">Businesses</button><button data-kind="Ranch">Ranches</button><button data-kind="All">All Properties</button></div><p class="notice" hidden="" id="listing-empty">No matching properties are currently listed in the county ledger.</p><section class="summary">
+<img id="ranch-banner" src="images/Ranches.png" alt="Ranches" hidden><h2 class="section-heading" id="listing-heading">All Property Listings</h2><div class="property-tabs"><button data-kind="Business">Businesses</button><button data-kind="Ranch">Ranches</button><button class="active" data-kind="All">All Properties</button></div><p class="notice" hidden="" id="listing-empty">No matching properties are currently listed in the county ledger.</p><section class="summary">
 <div class="summary-card">
 <span class="summary-number" id="availableCount">0</span>
 <span class="summary-label">Available</span>
@@ -1035,6 +1035,7 @@ async function loadListings() {
     });
 
 
+    if (!towns.Ranches) towns.Ranches = [];
     renderSummary(statusTotals);
 
     renderTowns(towns);
@@ -1379,16 +1380,21 @@ function createMoneyRow(label, value) {
 
 /* FILTERS */
 
-let propertyKind = "Business", statusFilter = "ALL";
+let propertyKind = "All", statusFilter = "ALL";
 function applyFilters(){
  const cards=[...document.querySelectorAll('.listing')];
  const selected=cards.filter(c=>propertyKind==='All'||c.dataset.kind===propertyKind);
  renderSummary({AVAILABLE:selected.filter(c=>c.dataset.status==='AVAILABLE').length,SOLD:selected.filter(c=>c.dataset.status==='SOLD').length,'COMING SOON':selected.filter(c=>c.dataset.status==='COMING SOON').length});
  let visible=0;
  cards.forEach(c=>{const show=selected.includes(c)&&(statusFilter==='ALL'||c.dataset.status===statusFilter);c.style.display=show?'flex':'none';if(show)visible++});
- document.querySelectorAll('.town').forEach(t=>t.style.display=[...t.querySelectorAll('.listing')].some(c=>c.style.display!=='none')?'block':'none');
+ document.querySelectorAll('.town').forEach(t=>{
+ const ranch=t.id==='Ranches';
+ const show=ranch ? propertyKind!=='Business' : [...t.querySelectorAll('.listing')].some(c=>c.style.display!=='none');
+ t.style.display=show?'block':'none';
+ if(ranch){let msg=t.querySelector('.ranch-empty');if(!msg){msg=document.createElement('p');msg.className='notice ranch-empty';msg.textContent='No ranch properties match the current listings or filters.';t.appendChild(msg);}msg.hidden=[...t.querySelectorAll('.listing')].some(c=>c.style.display!=='none');}
+ });
  document.getElementById('listing-empty').hidden=visible>0;
- document.getElementById('ranch-banner').hidden=true;
+ document.getElementById('ranch-banner').hidden=propertyKind==='Business'||!!document.getElementById('Ranches');
  document.getElementById('listing-heading').textContent=propertyKind==='All'?'All Property Listings':propertyKind+' Properties';
  document.querySelectorAll('.property-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.kind===propertyKind));
 }
@@ -1400,7 +1406,8 @@ document.querySelectorAll('[data-kind]').forEach(b=>b.addEventListener('click',(
 /* Show policies independently of Google Sheet availability. */
 document.getElementById("content").style.display = "block";
 /* START */
-
+renderTowns({Ranches:[]});
+applyFilters();
 loadListings();
 
 </script>
